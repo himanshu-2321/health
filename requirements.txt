@@ -1,0 +1,4 @@
+# Core Runtime Requirements for Phase 1 Research Prototype
+flask>=3.0.0
+numpy>=1.26.0
+pydantic>=2.0.0
