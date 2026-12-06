@@ -171,12 +171,15 @@
     }
   };
 
+  const GLOBAL_BUNDLE_REV = "realdata-colab-v1";
+
   async function loadModelBundle() {
-    const custom = await window.HealthStorage.getKV("custom_model_bundle");
+    const savedRev = await window.HealthStorage.getKV("custom_model_rev");
+    const custom = savedRev === GLOBAL_BUNDLE_REV ? await window.HealthStorage.getKV("custom_model_bundle") : null;
     if (custom && custom.weights) {
       modelBundle = custom;
     } else {
-      const resp = await fetch("./data/model_bundle.json");
+      const resp = await fetch("./data/model_bundle.json", { cache: "no-cache" });
       modelBundle = await resp.json();
     }
     const tag = document.getElementById("activeModelTag");
@@ -733,6 +736,7 @@
         if (!parsed.weights || !parsed.normalization) throw new Error("Invalid model_bundle.json");
         modelBundle = parsed;
         await window.HealthStorage.setKV("custom_model_bundle", parsed);
+        await window.HealthStorage.setKV("custom_model_rev", GLOBAL_BUNDLE_REV);
         document.getElementById("activeModelTag").textContent = "Custom Model Loaded";
         renderBenchmarks();
         await evaluateAndRender(currentSample, "colab_model", true);

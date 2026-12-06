@@ -487,6 +487,12 @@
       rawProbs = { dehydration: 0.05, pots: 0.05, heart_failure: 0.05, attributions: {} };
     } else {
       rawProbs = predictStageD(sample, bundle);
+      // Context-Exertion Gate: active workout (MET >= 2.5) naturally raises HR & lowers HRV;
+      // suppress resting Heart Failure & quiet-standing POTS false alarms during exertion.
+      if (ctx.id === 4 && !sample.woke_up_breathless && Number(sample.hr_drift_days ?? 0) < 6.0) {
+        rawProbs.heart_failure = Math.min(rawProbs.heart_failure, 0.12);
+        rawProbs.pots = Math.min(rawProbs.pots, 0.08);
+      }
     }
 
     const dehydRisk = sqi.is_adequate_quality

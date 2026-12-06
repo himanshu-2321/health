@@ -118,6 +118,11 @@ def evaluate_full_pipeline(
         raw_probs = {"dehydration": 0.05, "pots": 0.05, "heart_failure": 0.05, "attributions": {}}
     else:
         raw_probs = model.predict_sample_with_xai(sample)
+        # Layer 6 Context-Exertion Gate: high HR + low HRV during active workout (MET >= 2.5)
+        # is physiological exertion, not resting Heart Failure drift or quiet-standing POTS.
+        if ctx_id == 4 and not bool(sample.get("woke_up_breathless", False)) and float(sample.get("hr_drift_days", 0.0)) < 6.0:
+            raw_probs["heart_failure"] = min(raw_probs["heart_failure"], 0.12)
+            raw_probs["pots"] = min(raw_probs["pots"], 0.08)
 
     # Layer 6: 4-Gate Evaluation per Condition
     confidence = round(float(max(0.15, min(0.98, 0.55 + 0.43 * sqi_res["sqi_composite"]))), 4)
