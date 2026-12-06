@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem("healthscreen-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>HealthScreen</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+
+  <!-- Apple Frosted Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </span>
+        <span class="brand-name">HealthScreen</span>
+      </div>
+
+      <div class="topbar-controls">
+        <button type="button" class="icon-btn" id="themeToggleBtn" onclick="toggleColorScheme()" aria-label="Toggle light or dark appearance">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+        </button>
+
+        <!-- Top-Right Real | Demo Sliding Segmented Toggle -->
+        <div class="mode-switch" role="group" aria-label="Operating mode">
+          <span class="mode-thumb" id="modeThumb" aria-hidden="true"></span>
+          <button type="button" class="mode-opt active" id="modeRealBtn" onclick="setAppMode('real')">Real</button>
+          <button type="button" class="mode-opt" id="modeDemoBtn" onclick="setAppMode('demo')">Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expandable Apple Demo Dock (Only visible in Demo Mode) -->
+    <div class="demo-dock-wrap" id="demoDockWrap" aria-hidden="true">
+      <div class="demo-dock">
+        <div class="demo-chips" role="listbox" aria-label="Demo risk presets">
+          <button type="button" class="chip active" data-sc="A" onclick="applyScenario('A')">Healthy</button>
+          <button type="button" class="chip" data-sc="LOW_DEHYD" onclick="applyScenario('LOW_DEHYD')">Low Dehydration</button>
+          <button type="button" class="chip" data-sc="D" onclick="applyScenario('D')">High Dehydration</button>
+          <button type="button" class="chip" data-sc="B" onclick="applyScenario('B')">POTS Spike</button>
+          <button type="button" class="chip" data-sc="HIGH_BP" onclick="applyScenario('HIGH_BP')">High BP</button>
+          <button type="button" class="chip" data-sc="E" onclick="applyScenario('E')">Heart Failure</button>
+          <button type="button" class="chip" data-sc="C" onclick="applyScenario('C')">Exercise</button>
+          <button type="button" class="chip" data-sc="F" onclick="applyScenario('F')">Loose Watch</button>
+        </div>
+        <div class="demo-actions">
+          <button type="button" class="chip action" id="demoStreamBtn" onclick="toggleDemoStream()">
+            <span class="pulse-dot"></span>
+            <span id="demoStreamText">Live Pulse</span>
+          </button>
+          <button type="button" class="chip action primary" onclick="openManualDialog()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>Manual Test</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <!-- ==================== TAB 1: MONITOR (MINIMAL WIDGETS) ==================== -->
+    <section id="tab-monitor" class="tab-panel active">
+
+      <!-- Real Mode Watch Connection Strip (Clean Commercial Watch Pairing) -->
+      <div class="watch-strip" id="realWatchStrip">
+        <button type="button" class="watch-connect-btn" onclick="openWatchDialog()">
+          <span class="watch-icon-circle" id="watchIconCircle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3"/></svg>
+          </span>
+          <span class="watch-strip-label" id="watchStatusLabel">Connect Watch or Band</span>
+          <span class="watch-strip-pill" id="watchStripPill">Bluetooth</span>
+        </button>
+      </div>
+
+      <!-- Hero Animated Pulse & Status Widget -->
+      <div class="hero-widget status-0" id="heroWidget">
+        <div class="hero-top">
+          <div class="hero-heart-row">
+            <span class="beating-heart" id="beatingHeart" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </span>
+            <span class="hero-bpm-wrap">
+              <strong class="hero-bpm" id="heroBpm">69</strong>
+              <small>BPM</small>
+            </span>
+          </div>
+          <span class="hero-status-pill status-0" id="heroStatusPill">All Clear</span>
+        </div>
+
+        <!-- Animated SVG Pulse Wave -->
+        <div class="ecg-wave-box" aria-hidden="true">
+          <svg viewBox="0 0 320 46" preserveAspectRatio="none" class="ecg-svg">
+            <path id="ecgWavePath" class="ecg-path" d="M0,26 L40,26 L48,20 L54,26 L64,26 L69,31 L76,6 L84,41 L90,26 L104,26 L114,18 L124,26 L160,26 L168,20 L174,26 L184,26 L189,31 L196,6 L204,41 L210,26 L224,26 L234,18 L244,26 L320,26" />
+          </svg>
+        </div>
+
+        <div class="hero-bottom">
+          <h1 class="hero-title" id="heroTitle">All Good</h1>
+          <span class="hero-meta" id="heroMeta">Sitting · Clean Signal</span>
+        </div>
+      </div>
+
+      <!-- 3 Animated Ring Widgets (Tap Any Ring to Explain) -->
+      <div class="rings-grid">
+        <button type="button" class="ring-widget" id="ringCard-dehydration" onclick="openExplainDialog('dehydration')">
+          <div class="ring-head">
+            <span class="ring-icon water">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </span>
+            <span class="ring-chevron">›</span>
+          </div>
+          <div class="ring-svg-wrap">
+            <svg viewBox="0 0 80 80" class="ring-svg">
+              <circle cx="40" cy="40" r="32" class="ring-track"/>
+              <circle cx="40" cy="40" r="32" class="ring-fill water" id="ringFill-dehydration" stroke-dasharray="201.06" stroke-dashoffset="201.06"/>
+            </svg>
+            <span class="ring-pct" id="ringPct-dehydration">0%</span>
+          </div>
+          <span class="ring-name">Dehydration</span>
+          <span class="ring-word ok" id="ringWord-dehydration">Safe</span>
+        </button>
+
+        <button type="button" class="ring-widget" id="ringCard-pots" onclick="openExplainDialog('pots')">
+          <div class="ring-head">
+            <span class="ring-icon pots">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+            </span>
+            <span class="ring-chevron">›</span>
+          </div>
+          <div class="ring-svg-wrap">
+            <svg viewBox="0 0 80 80" class="ring-svg">
+              <circle cx="40" cy="40" r="32" class="ring-track"/>
+              <circle cx="40" cy="40" r="32" class="ring-fill pots" id="ringFill-pots" stroke-dasharray="201.06" stroke-dashoffset="201.06"/>
+            </svg>
+            <span class="ring-pct" id="ringPct-pots">0%</span>
+          </div>
+          <span class="ring-name">POTS</span>
+          <span class="ring-word ok" id="ringWord-pots">Safe</span>
+        </button>
+
+        <button type="button" class="ring-widget" id="ringCard-heart_failure" onclick="openExplainDialog('heart_failure')">
+          <div class="ring-head">
+            <span class="ring-icon heart">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </span>
+            <span class="ring-chevron">›</span>
+          </div>
+          <div class="ring-svg-wrap">
+            <svg viewBox="0 0 80 80" class="ring-svg">
+              <circle cx="40" cy="40" r="32" class="ring-track"/>
+              <circle cx="40" cy="40" r="32" class="ring-fill heart" id="ringFill-heart_failure" stroke-dasharray="201.06" stroke-dashoffset="201.06"/>
+            </svg>
+            <span class="ring-pct" id="ringPct-heart_failure">0%</span>
+          </div>
+          <span class="ring-name">Heart</span>
+          <span class="ring-word ok" id="ringWord-heart_failure">Safe</span>
+        </button>
+      </div>
+
+      <!-- Compact Live Metric Bento Widgets -->
+      <div class="bento-grid">
+        <div class="bento-card" onclick="openExplainDialog('pots')">
+          <div class="bento-top">
+            <span class="bento-icon purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5m0 0l-5 5m5-5l5 5"/></svg>
+            </span>
+            <span class="bento-label">Stand Jump</span>
+          </div>
+          <div class="bento-val" id="bentoStand">+10 <small>bpm</small></div>
+          <span class="bento-tag" id="bentoStandTag">Normal</span>
+        </div>
+
+        <div class="bento-card" onclick="openExplainDialog('heart_failure')">
+          <div class="bento-top">
+            <span class="bento-icon coral">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
+            </span>
+            <span class="bento-label">Blood Pressure</span>
+          </div>
+          <div class="bento-val" id="bentoBP">118/76</div>
+          <span class="bento-tag" id="bentoBPTag">Normal BP</span>
+        </div>
+
+        <div class="bento-card water-card" onclick="openExplainDialog('dehydration')">
+          <div class="water-fill-bg" id="waterFillBg"></div>
+          <div class="bento-top">
+            <span class="bento-icon blue">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </span>
+            <span class="bento-label">Water</span>
+          </div>
+          <div class="bento-val" id="bentoWater">2.4 <small>L</small></div>
+          <span class="bento-tag" id="bentoWaterTag">Hydrated</span>
+        </div>
+
+        <div class="bento-card" onclick="openExplainDialog('heart_failure')">
+          <div class="bento-top">
+            <span class="bento-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M13 4v6l3 2m-6 8l1-6-3-2 3-5"/></svg>
+            </span>
+            <span class="bento-label">Steps</span>
+          </div>
+          <div class="bento-val" id="bentoSteps">8,400</div>
+          <div class="mini-bar"><span id="bentoStepsBar" style="width: 100%"></span></div>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-top">
+            <span class="bento-icon teal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/></svg>
+            </span>
+            <span class="bento-label">Oxygen</span>
+          </div>
+          <div class="bento-val" id="bentoSpo2">98 <small>%</small></div>
+          <span class="bento-tag" id="bentoSpo2Tag">SpO2</span>
+        </div>
+
+        <div class="bento-card" id="bentoTempCard" onclick="openThermalDialog()">
+          <div class="bento-top">
+            <span class="bento-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4 4 0 1 0 4 0z"/></svg>
+            </span>
+            <span class="bento-label">Body Temp</span>
+          </div>
+          <div class="bento-val" id="bentoTemp">36.6 <small>°C</small></div>
+          <span class="bento-tag" id="bentoRoomTag">Outside 22°C</span>
+        </div>
+      </div>
+
+      <!-- Demo Watch Contrast Pill (shown in Demo mode) -->
+      <div class="contrast-pill" id="demoContrastPill" hidden>
+        <span>Standard Watch: <strong id="stdWatchText">Quiet</strong></span>
+        <span>Smart Check: <strong id="ourAiText">All Clear</strong></span>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CHECK (STAND TEST & SELF CHECK) ==================== -->
+    <section id="tab-check" class="tab-panel">
+      <div class="apple-card">
+        <div class="card-head">
+          <h2>Active Stand Check</h2>
+          <span class="badge-pill" id="standTimerDisplay">Ready</span>
+        </div>
+        <div class="stand-tiles">
+          <div class="stand-tile">
+            <span>Sitting</span>
+            <strong id="standBaselineDisplay">69 bpm</strong>
+          </div>
+          <div class="stand-tile">
+            <span>Standing</span>
+            <strong id="standPeakDisplay">79 bpm</strong>
+          </div>
+          <div class="stand-tile">
+            <span>Jump</span>
+            <strong id="standDeltaDisplay">+10 bpm</strong>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-apple primary" onclick="startStandTest(10)">10s Quick Stand</button>
+          <button type="button" class="btn-apple" onclick="startStandTest(120)">2m Full Stand</button>
+          <button type="button" class="btn-apple" onclick="enablePhoneMotion()">Phone Motion</button>
+        </div>
+      </div>
+
+      <div class="apple-card">
+        <div class="card-head">
+          <h2>Self Check-In</h2>
+          <button type="button" class="btn-chip" onclick="document.getElementById('watchFileInput').click()">Import File</button>
+        </div>
+        <div class="form-grid" id="checkFormGrid">
+          <label class="field"><span>Resting HR</span><input type="number" id="in_resting_hr" value="69" min="35" max="220" /></label>
+          <label class="field"><span>Standing HR</span><input type="number" id="in_standing_hr" value="79" min="35" max="240" /></label>
+          <label class="field"><span>Systolic BP</span><input type="number" id="in_sys_bp" value="118" min="70" max="220" /></label>
+          <label class="field"><span>Diastolic BP</span><input type="number" id="in_dia_bp" value="76" min="40" max="140" /></label>
+          <label class="field"><span>Water (ml)</span><input type="number" id="in_water_ml" value="2400" min="0" max="6000" step="50" /></label>
+          <label class="field"><span>Hours No Water</span><input type="number" id="in_hours_no_water" value="1.2" min="0" max="36" step="0.5" /></label>
+          <label class="field"><span>Room °C</span><input type="number" id="in_room_temp" value="22" min="5" max="50" /></label>
+          <label class="field"><span>Steps Today</span><input type="number" id="in_steps_today" value="8400" min="0" max="40000" step="100" /></label>
+          <label class="field"><span>Normal Steps</span><input type="number" id="in_normal_steps" value="8200" min="500" max="40000" step="100" /></label>
+          <label class="field"><span>HR Drift (+bpm)</span><input type="number" id="in_hr_drift" value="0" min="0" max="35" step="0.5" /></label>
+          <label class="field"><span>SpO2 (%)</span><input type="number" id="in_spo2" value="98" min="70" max="100" /></label>
+          <label class="field">
+            <span>Activity</span>
+            <select id="in_activity_mode">
+              <option value="resting">Resting</option>
+              <option value="standing">Standing</option>
+              <option value="supine">Lying Down</option>
+              <option value="exercise">Exercise</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="sym-list">
+          <div class="sym-row">
+            <span>Dizzy when standing</span>
+            <div class="seg-mini">
+              <button type="button" class="seg-mini-btn active" id="tog_dizzy_no" onclick="setSym('dizzy', false)">No</button>
+              <button type="button" class="seg-mini-btn" id="tog_dizzy_yes" onclick="setSym('dizzy', true)">Yes</button>
+            </div>
+          </div>
+          <div class="sym-row">
+            <span>Woke up breathless</span>
+            <div class="seg-mini">
+              <button type="button" class="seg-mini-btn active" id="tog_breathless_no" onclick="setSym('breathless', false)">No</button>
+              <button type="button" class="seg-mini-btn" id="tog_breathless_yes" onclick="setSym('breathless', true)">Yes</button>
+            </div>
+          </div>
+          <div class="sym-row">
+            <span>Heart pounding</span>
+            <div class="seg-mini">
+              <button type="button" class="seg-mini-btn active" id="tog_racing_no" onclick="setSym('racing', false)">No</button>
+              <button type="button" class="seg-mini-btn" id="tog_racing_yes" onclick="setSym('racing', true)">Yes</button>
+            </div>
+          </div>
+          <div class="sym-row">
+            <span>Heavy fatigue</span>
+            <div class="seg-mini">
+              <button type="button" class="seg-mini-btn active" id="tog_fatigue_no" onclick="setSym('fatigue', false)">No</button>
+              <button type="button" class="seg-mini-btn" id="tog_fatigue_yes" onclick="setSym('fatigue', true)">Yes</button>
+            </div>
+          </div>
+          <div class="sym-row">
+            <span>Loose watch strap</span>
+            <div class="seg-mini">
+              <button type="button" class="seg-mini-btn active" id="tog_shaky_no" onclick="setSym('shaky', false)">No</button>
+              <button type="button" class="seg-mini-btn" id="tog_shaky_yes" onclick="setSym('shaky', true)">Yes</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-apple primary full" onclick="runManualCheck()">Update Health Screen</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DASHBOARD (HUMAN HEALTH SUMMARY & EXPORTS) ==================== -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="apple-card">
+        <div class="card-head">
+          <h2>Your Reports &amp; Data</h2>
+          <span class="badge-pill" id="activeModelTag">Ready</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-apple primary" onclick="exportCSV()">Save CSV</button>
+          <button type="button" class="btn-apple" onclick="exportJSON()">Save Backup</button>
+          <button type="button" class="btn-apple" onclick="exportPDF()">Print Report</button>
+          <button type="button" class="btn-apple" onclick="document.getElementById('watchFileInput').click()">Import Watch Data</button>
+          <button type="button" class="btn-apple" id="loadModelBtn" hidden onclick="document.getElementById('modelFileInput').click()">Update Model</button>
+        </div>
+      </div>
+
+      <div class="dash-two-col">
+        <div class="apple-card">
+          <div class="card-head">
+            <h2>Heart Rate &amp; Usual Range</h2>
+            <span class="chart-legend"><i class="dot-pulse"></i>Pulse <i class="dot-band"></i>Usual</span>
+          </div>
+          <canvas id="hrChartCanvas" class="chart-canvas"></canvas>
+        </div>
+        <div class="apple-card">
+          <div class="card-head">
+            <h2>Health Risk Trend</h2>
+            <span class="chart-legend"><i class="dot-water"></i>Water <i class="dot-pots"></i>POTS <i class="dot-heart"></i>Heart</span>
+          </div>
+          <canvas id="riskChartCanvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="apple-card">
+        <div class="card-head">
+          <h2>Health Check Summary</h2>
+          <span class="badge-pill" id="baselineFreezeBadge">Tracking Normal</span>
+        </div>
+        <div class="sqi-row" id="sqiInspectorRow"></div>
+        <div class="gates-matrix" id="gatesMatrix"></div>
+      </div>
+
+      <div class="apple-card">
+        <div class="card-head">
+          <h2>What Affected Your Score</h2>
+          <div class="seg-mini">
+            <button type="button" class="seg-mini-btn active" id="xai_btn_dehydration" onclick="selectXaiHead('dehydration')">Dehydration</button>
+            <button type="button" class="seg-mini-btn" id="xai_btn_pots" onclick="selectXaiHead('pots')">POTS</button>
+            <button type="button" class="seg-mini-btn" id="xai_btn_heart_failure" onclick="selectXaiHead('heart_failure')">Heart</button>
+          </div>
+        </div>
+        <div id="xaiBarsContainer"></div>
+      </div>
+
+      <div class="apple-card" id="demoBenchmarkCard" hidden>
+        <div class="card-head">
+          <h2>Standard Watch vs. Smart Screening</h2>
+          <span class="badge-pill" id="benchCohortMeta">Study Cohort</span>
+        </div>
+        <div class="table-wrap">
+          <table class="bench-table" id="benchmarkTable">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Caught Right</th>
+                <th>Avoided False</th>
+                <th>Score</th>
+                <th>False / Day</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="apple-card">
+        <div class="card-head">
+          <h2>Recent Checks</h2>
+          <button type="button" class="btn-chip danger" onclick="clearHistory()">Clear</button>
+        </div>
+        <div class="table-wrap">
+          <table class="bench-table" id="historyTable">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Source</th>
+                <th>Pulse</th>
+                <th>Blood Pressure</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: GUIDE ==================== -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="guide-tabs">
+        <button type="button" class="guide-tab active" id="gtab_dehydration" onclick="renderGuide('dehydration')">Dehydration</button>
+        <button type="button" class="guide-tab" id="gtab_pots" onclick="renderGuide('pots')">POTS</button>
+        <button type="button" class="guide-tab" id="gtab_heart_failure" onclick="renderGuide('heart_failure')">Heart Failure</button>
+      </div>
+      <div class="apple-card" id="guideContentCard"></div>
+    </section>
+
+  </main>
+
+  <!-- Native Apple Bottom Sheet: Risk Factor Explanation -->
+  <dialog id="explainDialog" class="sheet-dialog" closedby="any" aria-labelledby="explainTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="explainTitle" class="sheet-title">Details</h1>
+      <button type="button" class="sheet-close" onclick="closeSheet('explainDialog')" aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <div class="explain-hero">
+        <span class="explain-pct" id="explainPct">0%</span>
+        <span class="explain-badge" id="explainBadge">Safe</span>
+      </div>
+      <div class="factor-chips" id="explainFactors"></div>
+      <p class="explain-why" id="explainWhy"></p>
+      <div class="explain-action" id="explainAction"></div>
+      <p class="explain-disclaimer" id="explainDisclaimer"></p>
+    </div>
+  </dialog>
+
+  <!-- Native Apple Bottom Sheet: Faculty Manual Test (Demo Mode) -->
+  <dialog id="manualDialog" class="sheet-dialog" closedby="any" aria-labelledby="manualTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="manualTitle" class="sheet-title">Manual Test</h1>
+      <button type="button" class="sheet-close" onclick="closeSheet('manualDialog')" aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <div class="manual-grid">
+        <label class="field"><span>Resting HR (bpm)</span><input type="number" id="m_rest_hr" value="69" min="35" max="220" /></label>
+        <label class="field"><span>Standing HR (bpm)</span><input type="number" id="m_stand_hr" value="79" min="35" max="240" /></label>
+        <label class="field"><span>Systolic BP</span><input type="number" id="m_sys_bp" value="118" min="70" max="220" /></label>
+        <label class="field"><span>Diastolic BP</span><input type="number" id="m_dia_bp" value="76" min="40" max="140" /></label>
+        <label class="field"><span>Body Temp (°C)</span><input type="number" id="m_body_temp" value="36.6" min="34" max="42" step="0.1" /></label>
+        <label class="field"><span>Outside Temp (°C)</span><input type="number" id="m_room_temp" value="22" min="0" max="52" /></label>
+        <label class="field"><span>Humidity (%)</span><input type="number" id="m_humidity" value="50" min="5" max="100" /></label>
+        <label class="field"><span>Water Today (ml)</span><input type="number" id="m_water" value="2400" min="0" max="6000" step="50" /></label>
+        <label class="field"><span>Steps Today</span><input type="number" id="m_steps" value="8400" min="0" max="40000" step="100" /></label>
+        <label class="field"><span>Multi-Day HR Drift</span><input type="number" id="m_drift" value="0" min="0" max="30" /></label>
+      </div>
+      <div class="manual-toggles">
+        <label class="switch-row"><input type="checkbox" id="m_dizzy" /><span>Dizzy standing</span></label>
+        <label class="switch-row"><input type="checkbox" id="m_breathless" /><span>Night breathlessness</span></label>
+        <label class="switch-row"><input type="checkbox" id="m_fatigue" /><span>Heavy fatigue</span></label>
+        <label class="switch-row"><input type="checkbox" id="m_sustained_2h" /><span>Sustained 2-hr heat trend</span></label>
+        <label class="switch-row"><input type="checkbox" id="m_exercise" /><span>Running / Exercise</span></label>
+        <label class="switch-row"><input type="checkbox" id="m_shaky" /><span>Loose watch strap</span></label>
+      </div>
+      <button type="button" class="btn-apple primary full" onclick="applyManualDialog()">Check Health Now</button>
+    </div>
+  </dialog>
+
+  <!-- Native Apple Bottom Sheet: Real Bluetooth Watch Sync -->
+  <dialog id="watchDialog" class="sheet-dialog" closedby="any" aria-labelledby="watchDialogTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h1 id="watchDialogTitle" class="sheet-title">Connect Watch</h1>
+      <button type="button" class="sheet-close" onclick="closeSheet('watchDialog')" aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body modal-stack">
+      <button type="button" class="btn-apple primary full" onclick="pairRealBLEWatch()">Pair Bluetooth Watch / Band</button>
+      <button type="button" class="btn-apple full" onclick="document.getElementById('watchFileInput').click(); closeSheet('watchDialog');">Import Apple Health / CSV File</button>
+      <button type="button" class="btn-apple full" onclick="enablePhoneMotion(); closeSheet('watchDialog');">Enable Phone Motion Sensor</button>
+      <p class="sheet-note" id="bleSupportNote"></p>
+    </div>
+  </dialog>
+
+  <input type="file" id="watchFileInput" accept=".csv,.json,.xml" hidden onchange="handleWatchFileImport(event)" />
+  <input type="file" id="modelFileInput" accept=".json" hidden onchange="handleModelBundleImport(event)" />
+  <div id="printReportArea" class="print-only"></div>
+
+  <!-- Apple Frosted Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button type="button" class="nav-btn active" data-tab="monitor" onclick="switchTab('monitor')">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span>Monitor</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="check" onclick="switchTab('check')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      <span>Check</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="dashboard" onclick="switchTab('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="guide" onclick="switchTab('guide')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Guide</span>
+    </button>
+  </nav>
+
+  <script src="./js/thermal_model.js"></script>
+  <script src="./js/weather_sync.js"></script>
+  <script src="./js/ai_engine.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/export.js"></script>
+  <script src="./js/watch_sync.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/guide_data.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

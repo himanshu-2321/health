@@ -1,0 +1,97 @@
+system:
+  project_name: "Personalized Multimodal AI Health Screening"
+  version: "2.0.0-ete"
+  random_seed: 42
+  offline_bundle_path: "mobile/data/model_bundle.json"
+
+sensing:
+  sampling_rate_hz:
+    ppg_raw: 25.0
+    imu_raw: 50.0
+    derived_hr: 1.0
+  window_size_seconds: 60
+  aggregation_step_seconds: 30
+
+signal_quality:
+  min_sqi_threshold: 0.60
+  kurtosis_bounds: [1.5, 5.0]
+  kurtosis_ideal: [2.0, 4.5]
+  skewness_bounds: [-0.5, 1.2]
+  skewness_ideal: [0.0, 1.2]
+  perfusion_min_percent: 0.20
+  motion_acceleration_clip_g: 2.5
+  motion_variance_norm: 1.5
+  max_missing_ratio_in_window: 0.20
+
+personal_baseline:
+  warmup_days_required: 5
+  robust_statistic: "median_mad"
+  mad_scale_factor: 1.4826
+  epsilon_scale: 0.001
+  outlier_modified_z_threshold: 3.5
+  learning_rate_alpha: 0.02
+  freeze_rules:
+    freeze_on_fever_temp_c: 37.8
+    freeze_on_severe_risk: 0.70
+    freeze_on_low_sqi: 0.50
+
+context_bins:
+  bins:
+    - id: 0
+      name: "Sleep"
+      met_range: [0.8, 1.0]
+    - id: 1
+      name: "Resting_Supine"
+      met_range: [1.0, 1.2]
+    - id: 2
+      name: "Sedentary_Sitting"
+      met_range: [1.2, 1.5]
+    - id: 3
+      name: "Active_Standing"
+      met_range: [1.5, 2.5]
+    - id: 4
+      name: "Physical_Exertion"
+      met_range: [2.5, 12.0]
+
+risk_heads:
+  dehydration:
+    threshold_risk: 0.60
+    monitor_threshold: 0.35
+  pots:
+    active_stand_min_duration_s: 120
+    active_stand_max_duration_s: 600
+    stand_hr_delta_threshold_bpm: 30.0
+    supine_hr_floor_bpm: 60.0
+    max_orthostatic_met: 2.0
+    threshold_risk: 0.65
+    monitor_threshold: 0.35
+  heart_failure:
+    lead_time_target_days: 7
+    threshold_risk: 0.65
+    monitor_threshold: 0.35
+
+alert_decision_gates:
+  high_risk_threshold: 0.65
+  monitor_risk_threshold: 0.35
+  confidence_threshold: 0.75
+  adequate_sqi_threshold: 0.60
+  persistence_windows:
+    heart_failure_windows: 1440
+    pots_windows: 3
+    dehydration_windows: 120
+  persistence_units:
+    heart_failure: "minutes_24h"
+    pots: "episodes"
+    dehydration: "minutes_2h"
+  cooldown_hours: 6
+
+safety_copy:
+  disclaimer: "Screening decision-support only, not a medical diagnosis. Follow your care plan; seek urgent medical care for severe chest pain, fainting, or trouble breathing."
+  hf_fluid_caution: "If you have heart failure or follow a fluid restriction plan, confirm fluid intake changes with your doctor."
+  forbidden_phrases:
+    - "detected heart failure"
+    - "diagnosed pots"
+    - "diagnosed with pots"
+    - "you are dehydrated"
+    - "you have heart failure"
+    - "you have pots"

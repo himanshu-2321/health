@@ -1,4 +1,4 @@
-# Core Runtime Requirements for Phase 1 Research Prototype
-flask>=3.0.0
+# Local training, verification, and static server requirements (Python 3.12 - 3.14)
 numpy>=1.26.0
-pydantic>=2.0.0
+pyyaml>=6.0
+pytest>=8.0.0
